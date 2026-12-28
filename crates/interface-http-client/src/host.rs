@@ -1,6 +1,4 @@
-use std::time::Duration;
-
-use http_body_util::{BodyExt as _, combinators::UnsyncBoxBody};
+use http_body_util::BodyExt as _;
 use wasmtime::component::{HasData, Resource, ResourceTable};
 use wasmtime_wasi_http::{FieldMap, p2::body::HostIncomingBody};
 
@@ -60,12 +58,14 @@ impl http_client::Host for HttpClientCtxView<'_> {
 
         let body_stream = Box::pin(response.bytes_stream());
 
-        let hyper_body = UnsyncBoxBody::new(StreamBody::new(body_stream));
-        let incoming_body = HostIncomingBody::new(hyper_body, Duration::from_secs(5));
+        let hyper_body = StreamBody::new(body_stream)
+            .map_err(wasmtime_wasi_http::Error::from)
+            .boxed_unsync();
+        let incoming_body = HostIncomingBody::new(hyper_body);
 
         let response = IncomingResponse {
             status,
-            headers: FieldMap::new_immutable(headers),
+            headers: FieldMap::new_immutable(wasmtime_wasi_http::default_hooks(), headers),
             body: Some(incoming_body),
         };
 

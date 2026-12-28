@@ -18,6 +18,9 @@ pub struct StackConfig {
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct StackMeta {
+    #[serde(default)]
+    pub sql_plugins: Vec<String>,
+
     #[serde(default = "HashMap::default")]
     pub variables: HashMap<String, String>,
 }
@@ -108,7 +111,9 @@ async fn read_plugin_entry(
             .insert(name.to_owned(), value.to_owned());
     }
 
-    let envs = HashMap::<String, String>::from_iter(env::vars());
+    // Never expose pool credentials to guest config or the dashboard.
+    let envs =
+        HashMap::<String, String>::from_iter(env::vars().filter(|(k, _)| k != "DATABASE_URL"));
     for value in plugin_meta.variables.values_mut() {
         if let Ok(val) = subst::substitute(value, &envs) {
             *value = val;

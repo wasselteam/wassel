@@ -34,7 +34,7 @@ impl Server {
     async fn bind(&self) -> anyhow::Result<TcpListener> {
         let addr = format!(
             "{host}:{port}",
-            host = &self.config.host,
+            host = self.config.host,
             port = self.config.port
         );
         info!("Starting server at {addr}");

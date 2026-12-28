@@ -63,13 +63,17 @@ pub fn build_plugin_at(path: &Path) -> anyhow::Result<PluginBuildInfo> {
 
     println!("Building plugin `{}`", meta.id);
 
-    let envs = HashMap::<String, String>::from_iter(env::vars());
+    // The host's pool URL must not be substituted into component paths or
+    // build commands (both can appear in diagnostics).
+    let envs =
+        HashMap::<String, String>::from_iter(env::vars().filter(|(k, _)| k != "DATABASE_URL"));
     if let Some(build) = &meta.build {
         let cmd =
             subst::substitute(&build.cmd, &envs).context("Substituting environment variables")?;
 
         println!("Running `{}`", build.cmd);
         let status = Exec::shell(cmd)
+            .env_remove("DATABASE_URL")
             .cwd(path)
             .stdin(Redirection::None)
             .stdout(Redirection::None)
