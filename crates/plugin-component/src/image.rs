@@ -81,6 +81,32 @@ mod tests {
     use super::*;
 
     #[test]
+    fn runtime_imports_link_alongside_http_p3() -> wasmtime::Result<()> {
+        let engine = Engine::new(wasmtime::Config::new().wasm_component_model_async(true))?;
+        let component = Component::new(
+            &engine,
+            r#"(component
+                (import "wasi:http/types@0.3.0" (instance
+                    (export "request" (type (sub resource)))))
+                (import "wasi:cli/environment@0.2.12" (instance
+                    (export "get-arguments" (func (result (list string))))))
+                (import "wasi:io/streams@0.2.12" (instance
+                    (export "input-stream" (type (sub resource)))))
+                (import "wasi:filesystem/types@0.2.12" (instance
+                    (export "descriptor" (type (sub resource)))))
+                (import "wasi:sockets/network@0.2.0" (instance
+                    (export "network" (type (sub resource)))))
+                (import "wasi:sockets/tcp@0.2.0" (instance
+                    (export "tcp-socket" (type (sub resource)))))
+                (import "wasi:sockets/udp@0.2.0" (instance
+                    (export "udp-socket" (type (sub resource)))))
+            )"#,
+        )?;
+        plugin_linker(&engine, false)?.instantiate_pre(&component)?;
+        Ok(())
+    }
+
+    #[test]
     fn sql_requires_explicit_grant_and_coexists_with_wasi_p2() -> wasmtime::Result<()> {
         let engine = Engine::new(wasmtime::Config::new().wasm_component_model_async(true))?;
         let component = Component::new(

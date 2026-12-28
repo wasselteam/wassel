@@ -109,3 +109,30 @@ impl RedisView for PluginState {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use wasmtime_wasi::p2::bindings::sockets::{
+        network::{ErrorCode, IpAddressFamily},
+        tcp_create_socket::Host as _,
+        udp_create_socket::Host as _,
+    };
+    use wasmtime_wasi::sockets::WasiSocketsView;
+
+    #[tokio::test]
+    async fn wasi_socket_creation_is_denied() {
+        let mut state = PluginState::new(".", &HashMap::new(), None).unwrap();
+        let mut sockets = state.sockets();
+        let tcp = sockets
+            .create_tcp_socket(IpAddressFamily::Ipv4)
+            .unwrap_err();
+        let udp = sockets
+            .create_udp_socket(IpAddressFamily::Ipv4)
+            .await
+            .unwrap_err();
+        for error in [tcp, udp] {
+            assert!(matches!(error.downcast(), Ok(ErrorCode::AccessDenied)));
+        }
+    }
+}

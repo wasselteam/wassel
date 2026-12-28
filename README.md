@@ -19,10 +19,16 @@ and run `target/debug/wassel-cli`.
 Wassel uses Wasmtime 52.0.1. Export the native async
 `wasi:http/handler@0.3.0` interface from a WebAssembly component. The
 [WIT worlds](wit/wassel.wit) describe the available interfaces. The host
-also links WASI 0.2 imports for composed components, including language
-runtimes. Plugins using the old custom handler export need rebuilding.
+also links WASI 0.2 imports for composed language runtimes, including
+Go components importing 0.2.12 and Python components importing 0.2.0.
+Plugins using the old custom handler export need rebuilding.
 Each request gets a fresh instance; request and response bodies stream
 through Wasmtime's WASI HTTP implementation.
+
+The `wasi:sockets` interfaces are available for linking. Wasmtime's
+default sandbox denies TCP and UDP socket creation and DNS lookups via
+these interfaces. Separate host interfaces for outbound HTTP, PostgreSQL
+and Redis can still reach the network. Only run plugins you trust.
 
 Put `component.wasm` and these two files in a dedicated directory:
 
