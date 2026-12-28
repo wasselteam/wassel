@@ -64,7 +64,10 @@ async fn handle_request(s: Stack, req: Request<Incoming>) -> (Response, Option<S
 
     let response = match plugin.handle(req).await {
         Ok(response) => response,
-        Err(e) => return (ServeError::PluginError(e).into_response(), Some(id)),
+        Err(e) => {
+            error!("Plugin {id} failed: {e}");
+            return (ServeError::PluginError(e).into_response(), Some(id));
+        }
     };
 
     let (mut parts, body) = response.into_parts();

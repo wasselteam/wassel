@@ -13,6 +13,7 @@ wassel-world.workspace = true
 
 anyhow.workspace = true
 bytes.workspace = true
+deadpool-postgres.workspace = true
 futures-util.workspace = true
 http-body-util.workspace = true
 http.workspace = true

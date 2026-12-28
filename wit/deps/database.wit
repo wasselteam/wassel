@@ -1,0 +1,7 @@
+package wassel:database@0.1.0;
+
+interface sql {
+    /// Positional PostgreSQL text parameters; columns returned in query order.
+    /// NULL is distinct from an empty string.
+    query: func(statement: string, params: list<string>) -> result<list<list<option<string>>>, string>;
+}

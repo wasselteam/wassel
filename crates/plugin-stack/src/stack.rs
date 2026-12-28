@@ -4,7 +4,7 @@ use matchit::MatchError;
 use tokio::fs;
 use tracing::{debug, error, info, trace};
 use wasmtime::{Engine, InstanceAllocationStrategy, PoolingAllocationConfig, error::Context as _};
-use wassel_plugin_component::{PluginImage, PluginInstance, PluginMeta};
+use wassel_plugin_component::{PluginImage, PluginInstance, PluginMeta, SqlPool};
 
 use crate::config::StackConfig;
 
@@ -71,6 +71,7 @@ impl StackInner {
 
             Engine::new(
                 wasmtime::Config::new()
+                    .wasm_component_model_async(true)
                     .strategy(wasmtime::Strategy::Cranelift)
                     .signals_based_traps(true)
                     .memory_reservation(1 << 32)
@@ -83,6 +84,9 @@ impl StackInner {
 
         let mut map = HashMap::new();
         let mut router = matchit::Router::new();
+        let sql = (!config.meta.sql_plugins.is_empty())
+            .then(SqlPool::from_env)
+            .transpose()?;
 
         for (plugin_id, plugin_meta) in config.plugins {
             let plugin_path = &config.plugin_paths[&plugin_id];
@@ -102,7 +106,12 @@ impl StackInner {
             if !data_dir.exists() {
                 fs::create_dir_all(&data_dir).await?;
             }
-            let plugin = match PluginImage::load(&engine, &bytes, plugin_meta, data_dir).await {
+            let pool = sql
+                .as_ref()
+                .filter(|_| config.meta.sql_plugins.contains(&plugin_id))
+                .cloned();
+            let plugin = match PluginImage::load(&engine, &bytes, plugin_meta, data_dir, pool).await
+            {
                 Ok(p) => p,
                 Err(e) => {
                     error!(

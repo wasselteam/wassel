@@ -25,6 +25,11 @@ impl Server {
 
         loop {
             let (tcp, _) = listener.accept().await.context("Accepting connection")?;
+            // WASI HTTP can deliver headers and a short body in separate writes.
+            // Don't hold the body until the peer acknowledges the headers.
+            if let Err(e) = tcp.set_nodelay(true) {
+                error!("Could not enable TCP_NODELAY: {e}");
+            }
             let io = TokioIo::new(tcp);
             let stack = self.stack.clone();
             tokio::task::spawn(Self::handle_connection(io, stack));
@@ -34,7 +39,7 @@ impl Server {
     async fn bind(&self) -> anyhow::Result<TcpListener> {
         let addr = format!(
             "{host}:{port}",
-            host = &self.config.host,
+            host = self.config.host,
             port = self.config.port
         );
         info!("Starting server at {addr}");
